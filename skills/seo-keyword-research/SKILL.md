@@ -32,7 +32,7 @@ bash $S/seo.sh <command> --product <absolute path of the product repo> [options]
 
 | Command | What it does | Costs / writes |
 |---|---|---|
-| `provision` | Creates missing tables and fields in the base | Writes schema |
+| `provision` | Creates missing tables and fields in the base, and rewrites any field description that differs from the tool's | Writes schema |
 | `pillars` | Lists stored pillars `{id, name, rationale}` | Free read |
 | `start --input <file>` | Creates a run, prints `{runId, runDir}` | Local only |
 | `fetch --run <id>` | Prints the cost estimate | Free |
@@ -89,7 +89,7 @@ A keyword check looks up a few named keywords in their markets without a full ru
    ```
 
    Ask for the base ID and the `.env` variable holding its token (Kastio: base `appDP2uUSfo8AC6ot`, `KEYWORD_AIRTABLE_TOKEN`). Propose competitor domains from the competitors the context file names and get Hisham's confirmation before saving — a wrong domain wastes paid calls on someone else's keywords. Domains are bare and lower case (`modash.io`, no `https://` or `www.`). `ownDomain`, `markets` and `caps` are optional; caps default to 200 results per call.
-3. A new base needs `provision` once (ask first; it adds tables and fields), and so does a base after the tool adds a table or field (e.g. SERP Results, 2026-11-22): a save or check that reports the base is missing one needs the same yes, then `provision`. If it exits 1, its `manualMissing` list names fields the API cannot create; give Hisham those names and types to add by hand, then run it again.
+3. A new base needs `provision` once (ask first; it adds tables and fields), and so does a base after the tool adds a table or field (e.g. SERP Results, 2026-11-22): a save or check that reports the base is missing one needs the same yes, then `provision`. Its output lists `described` (descriptions it rewrote) and `descriptionDrift` (ones Airtable kept different); neither stops anything. If it exits 1, its `manualMissing` list names fields the API cannot create; give Hisham those names and types to add by hand, then run it again.
 
 ### 2. Pillars and seeds
 
