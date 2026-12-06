@@ -7,6 +7,7 @@ Usage: python3 -I save_output.py <result.md> <destination>
 """
 import re, sys, pathlib
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+if not src.exists(): sys.exit(f"REFUSED {src.name}: no output file, the run did not start or failed")
 lines = src.read_text(encoding="utf-8").splitlines()
 start = next((i for i, l in enumerate(lines) if re.match(r"(VIDEO:|SOURCE:|CONCEPTS:|# )", l)), None)
 ends = [i for i, l in enumerate(lines) if l.strip() == "END"]

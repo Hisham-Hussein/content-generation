@@ -1,24 +1,28 @@
-"""Verify that each quoted line in a knowledge file appears in the cited video's transcript.
+"""Verify that each quoted line in a knowledge file appears in the cited source's transcript.
 
 Exact match after normalising case/punctuation counts as FOUND; otherwise the best fuzzy window match
-is reported (>=0.85 CLOSE, else MISSING); every CLOSE and MISSING quote is printed. Also checks example blocks ("- Example:" (older bases: "- Hook/text:"), "Before:"/"After:"); "..." joins verified fragments.
+is reported (>=0.85 CLOSE, else MISSING); every CLOSE and MISSING quote is printed. Also checks example blocks ("- Example:" and, for a book's summarized examples, "- Quote:" (older bases: "- Hook/text:"), "Before:"/"After:"); "..." joins verified fragments.
 Usage: python3 check_quotes.py <part.md> <transcripts_dir>
-The part file must start with "SOURCE: <video_id> | ...".
+The part file must start with "SOURCE: <source_id> | ...".
 """
 import re, sys, pathlib, difflib
 part, tdir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-norm = lambda s: re.sub(r"\s+", " ", re.sub(r"[^\w\s']", " ", s.lower().replace("’", "'"))).strip()
+def norm(s):
+    s = s.lower().replace("’", "'").replace("‘", "'")
+    s = re.sub(r"(?<!\w)'|'(?!\w)", " ", s)          # keep apostrophes inside words, drop quote marks
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s']", " ", s)).strip()
 text = part.read_text(encoding="utf-8")
-vid = re.search(r"SOURCE:\s*([\w-]{11})", text).group(1)
+vid = re.search(r"SOURCE:\s*([\w-]+)", text).group(1)
 words = norm((tdir / f"{vid}.txt").read_text(encoding="utf-8")).split()
 hay = " ".join(words)
 counts = {"FOUND": 0, "CLOSE": 0, "MISSING": 0}
 def quotes():
     for line in text.splitlines():
-        m = re.search(r'—\s*"([^"]+)"\s*$', line)
+        line = line.replace("“", '"').replace("”", '"')
+        m = re.search(r'—\s*"(.+)"\s*$', line)       # greedy: a quote may hold inner quotation marks
         if m:
             yield m.group(1)
-        elif re.match(r"\s*- (Example|Hook/text|Before|After)", line) or "Before:" in line:
+        elif re.match(r"\s*- (Example|Quote|Hook/text|Before|After)", line) or "Before:" in line:
             for q in re.findall(r'"([^"]+)"', line):  # example text, every quoted span
                 yield q
 for raw in quotes():

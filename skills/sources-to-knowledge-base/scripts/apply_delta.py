@@ -1,21 +1,21 @@
-"""Add one new video's rules to an existing knowledge.md, mechanically, from a checked delta file.
+"""Add one new source's rules to an existing knowledge.md, mechanically, from a checked delta file.
 
 Three commands:
 
-  python3 -I apply_delta.py prepare <base_dir> <video_id>
-      Copies knowledge.md to knowledge.pre-add-<video_id>.md (the frozen copy the delta's K line
+  python3 -I apply_delta.py prepare <base_dir> <source_id>
+      Copies knowledge.md to knowledge.pre-add-<source_id>.md (the frozen copy the delta's K line
       numbers refer to) and prints the item counts. Run it before the delta pass.
 
-  python3 -I apply_delta.py apply <base_dir> <video_id> <delta.md> [--allow-unlinked]
+  python3 -I apply_delta.py apply <base_dir> <source_id> <delta.md> [--allow-unlinked]
       Validates the delta, and only if it is fully valid rewrites knowledge.md and writes
-      additions/<video_id>.md (what the video adds). Nothing is written when validation fails.
+      additions/<source_id>.md (what the source adds). Nothing is written when validation fails.
 
-Delta format (K<n> = line n of knowledge.pre-add-<video_id>.md, P<n> = line n of
-knowledge-parts/<video_id>.md):
+Delta format (K<n> = line n of knowledge.pre-add-<source_id>.md, P<n> = line n of
+knowledge-parts/<source_id>.md):
 
-  SOURCE: <video_id> | <title>
+  SOURCE: <source_id> | <title>
   SAME:
-  K<n> <= P<n>[, P<n>] | ex: <video_id>-E<n>, ...        (or "ex: none")
+  K<n> <= P<n>[, P<n>] | ex: <source_id>-E<n>, ...        (or "ex: none")
   REFINE:
   K<n> <= P<n>[, P<n>] | <the full replacement item line>
   NEW:
@@ -23,25 +23,25 @@ knowledge-parts/<video_id>.md):
   END
 
 What "valid" means:
-  - every rule item of the new video's part file (all headings except Worked examples) is used by
+  - every rule item of the new source's part file (all headings except Worked examples) is used by
     at least one SAME, REFINE or NEW line, so no rule is dropped silently;
   - every K is an item line of the frozen copy, and no K is refined twice;
   - a REFINE line keeps the old tag, every old source and every old example link, and adds the new
-    video as a source;
-  - a NEW line cites only the new video, sits under a heading that exists, and carries a valid tag;
+    source;
+  - a NEW line cites only the new source, sits under a heading that exists, and carries a valid tag;
   - every example ID exists in examples.md;
-  - every example of the new video is linked at least once (or --allow-unlinked lists the rest
+  - every example of the new source is linked at least once (or --allow-unlinked lists the rest
     under "## Unlinked examples").
 Everything the delta does not name stays byte-for-byte the same.
 
-  python3 -I apply_delta.py report <base_dir> <video_id>
-      Rewrites additions/<video_id>.md from the frozen copy and the current knowledge.md. Run it
-      after review fixes, so the report says what the video adds as the base now stands.
+  python3 -I apply_delta.py report <base_dir> <source_id>
+      Rewrites additions/<source_id>.md from the frozen copy and the current knowledge.md. Run it
+      after review fixes, so the report says what the source adds as the base now stands.
 """
 import re, sys, shutil, pathlib, datetime, collections
 
 ITEM = re.compile(r"^- (?:\[(?P<tag>[^\]]+)\] )?(?P<body>.*) \(src: (?P<src>[^)]*)\) \[ex: (?P<ex>[^\]]*)\]\s*$")
-EXID = re.compile(r"[\w-]{11}-E\d+")
+EXID = re.compile(r"[\w-]+-E\d+")
 ROW = re.compile(r"^(?P<left>.+?) <= (?P<ps>P\d+(?:\s*,\s*P\d+)*)\s*\|\s?(?P<right>.*)$")
 
 
@@ -114,10 +114,10 @@ def write_report(base, vid):
     n_new = sum(len(v) for v in new.values())
     rep = [f"# What \"{title}\" ({vid}) adds", "",
            f"Added to: {topic}. Written {datetime.date.today().isoformat()} by comparing {snap.name} with knowledge.md, so it includes any review fixes made since.", "",
-           f"- Rule items in this video's rules file: {n_part}",
-           f"- New rules, taught by no earlier video: {n_new}",
+           f"- Rule items in this source's rules file: {n_part}",
+           f"- New rules, taught by no earlier source: {n_new}",
            f"- Rules refined (reworded since the pre-add copy: a new detail, two views, or a review fix): {len(refined)}",
-           f"- Rules already in the base, which now cite this video too: {len(same)}",
+           f"- Rules already in the base, which now cite this source too: {len(same)}",
            f"- Examples added: {len(new_ex)}" + (f" ({len(unlinked)} linked to no rule)" if unlinked else ""), "",
            "## New rules"]
     for h, rows in new.items():
@@ -129,7 +129,7 @@ def write_report(base, vid):
         rep += ["", f"Before: {before}", f"After:  {after}"]
     if not refined:
         rep += ["", "none"]
-    rep += ["", "## Already in the base (now also cite this video)", ""]
+    rep += ["", "## Already in the base (now also cite this source)", ""]
     rep += [f"- {b}" for b in same] or ["none"]
     (base / "additions").mkdir(exist_ok=True)
     (base / "additions" / f"{vid}.md").write_text("\n".join(rep) + "\n", encoding="utf-8")
@@ -147,7 +147,7 @@ def main():
     kfile, snap = base / "knowledge.md", base / f"knowledge.pre-add-{vid}.md"
     if cmd == "prepare":
         if snap.exists():
-            sys.exit(f"{snap.name} already exists: this video was prepared before. Delete it only if no delta used it.")
+            sys.exit(f"{snap.name} already exists: this source was prepared before. Delete it only if no delta used it.")
         shutil.copyfile(kfile, snap)
         n = sum(1 for l in snap.read_text(encoding="utf-8").splitlines() if ITEM.match(l))
         print(f"frozen copy: {snap} ({n} items). The delta's K numbers are line numbers of this file.")
@@ -162,18 +162,18 @@ def main():
     part = (base / "knowledge-parts" / f"{vid}.md").read_text(encoding="utf-8").splitlines()
     k = snap.read_text(encoding="utf-8").splitlines()
     tags = read_tags(base)
-    all_ex = set(re.findall(r"^### ([\w-]{11}-E\d+)", (base / "examples.md").read_text(encoding="utf-8"), re.M))
+    all_ex = set(re.findall(r"^### ([\w-]+-E\d+)", (base / "examples.md").read_text(encoding="utf-8"), re.M))
     new_ex = {e for e in all_ex if e.startswith(vid + "-E")}
     picked = {l.split("\t")[0] for l in (base / "picked.tsv").read_text(encoding="utf-8").splitlines() if l.strip()}
     err = []
     if vid not in picked:
         err.append(f"{vid} is not in picked.tsv")
-    if not new_ex:
-        err.append(f"examples.md has no examples of {vid}: run build_examples.py first")
+    if not re.search(rf"^## .*\({re.escape(vid)}\)\s*$", (base / "examples.md").read_text(encoding="utf-8"), re.M):
+        err.append(f"examples.md has no section for {vid}: run build_examples.py first")
     if not delta or not re.match(rf"SOURCE:\s*{re.escape(vid)}\b", delta[0]):
         err.append(f"the delta must start with 'SOURCE: {vid} | ...'")
 
-    # rule items of the new video's part file: every "- " line outside Worked examples
+    # rule items of the new source's part file: every "- " line outside Worked examples
     part_items, head = {}, None
     for n, line in enumerate(part, 1):
         if line.startswith("## "):
@@ -260,7 +260,7 @@ def main():
         err.append(f"in both SAME and REFINE (put the example links in the REFINE line): {', '.join('K%d' % x for x in sorted(both))}")
     missing = [p for p in part_items if p not in used]
     if missing:
-        err.append(f"{len(missing)} rule parse_item(s) of the part file are used by no delta line: " + ", ".join(f"P{p}" for p in missing))
+        err.append(f"{len(missing)} rule item(s) of the part file are used by no delta line: " + ", ".join(f"P{p}" for p in missing))
 
     # build the new knowledge.md
     out = list(k)
