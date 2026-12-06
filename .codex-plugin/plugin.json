@@ -26,6 +26,7 @@
     "defaultPrompt": [
       "Clean up or clarify this tenant brand folder when the materials are messy",
       "Generate a premium LinkedIn infographic using this tenant folder and source text",
+      "Enhance an existing LinkedIn infographic with generated visuals and re-render PNG/PDF",
       "Generate a branded LinkedIn carousel from approved slides",
       "Replace this carousel's SVG content diagrams with information-bearing generated images"
     ],

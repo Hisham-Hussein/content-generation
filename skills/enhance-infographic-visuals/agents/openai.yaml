@@ -1,0 +1,4 @@
+interface:
+  display_name: "Enhance Infographic Visuals"
+  short_description: "Add generated visuals to an existing infographic."
+  default_prompt: "Use $enhance-infographic-visuals to add theme-matched generated images to this existing infographic and re-render PNG/PDF."
