@@ -11,6 +11,8 @@ if not src.exists(): sys.exit(f"REFUSED {src.name}: no output file, the run did 
 lines = src.read_text(encoding="utf-8").splitlines()
 start = next((i for i, l in enumerate(lines) if re.match(r"(VIDEO:|SOURCE:|CONCEPTS:|# )", l)), None)
 ends = [i for i, l in enumerate(lines) if l.strip() == "END"]
+if any("\ufffd" in l for l in lines):
+    print(f"WARNING {src.name}: {sum(l.count(chr(0xfffd)) for l in lines)} unreadable character(s) (U+FFFD); find and repair those lines, an item with one is not checked")
 if start is None: sys.exit(f"REFUSED {src.name}: no VIDEO:/SOURCE:/CONCEPTS:/# start line")
 if not ends or ends[-1] < start: sys.exit(f"REFUSED {src.name}: no END line, the output was cut off")
 after = [l for l in lines[ends[-1] + 1:] if l.strip() and not l.strip().startswith("```")]

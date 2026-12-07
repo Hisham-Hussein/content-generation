@@ -31,7 +31,7 @@ first line of the output format and end with END. No preface, no closing remarks
 
 Reads: `transcripts/<id>.txt`. Saved to: `extraction/<id>.md`.
 
-> Context: {one source: "this list decides the headings of a knowledge base and will later be compared with other sources on the topic" | adding to a base: "this list will be read against the headings of an existing knowledge base on {TOPIC}, to see what this source covers that the base does not" | several sources: "these N sources on {TOPIC} overlap heavily; your list will be compared with the others to find which are worth watching or reading" | consecutive parts of one course or series: "this is part <n> of <N> of <title>; the lists of all parts together decide the headings of a knowledge base built from the whole course" | a book chapter: "this is chapter <n> of the book <title>; the lists of all its chapters together decide the headings of a knowledge base built from the whole book"}, so completeness and precision matter more than style.
+> Context: {one source: "this list decides the headings of a knowledge base and will later be compared with other sources on the topic" | adding to a base: "this list will be read against the headings of an existing knowledge base on {TOPIC}, to see what this source covers that the base does not" | several sources: "these N sources on {TOPIC} overlap heavily; your list will be compared with the others to find which are worth watching or reading" | consecutive parts of one course or series: "this is part <n> of <N> of <title>; the lists of all parts together decide the headings of a knowledge base built from the whole course" | a book chapter: "this is part <n> of <N> of the book <title> (<part title>); the lists of all its chapters together decide the headings of a knowledge base built from the whole book"}, so completeness and precision matter more than style.
 >
 > Extract every distinct idea the source teaches, split into single-point ideas. Skip intros, sponsor reads, calls to subscribe, housekeeping, stories that teach nothing, and repeats.
 >
@@ -72,7 +72,7 @@ Reads: `transcripts/<id>.txt`. Saved to: `knowledge-parts/<id>.md`.
 
 > This knowledge base is for: {PURPOSE}. Whoever uses it, a person learning from flashcards or an AI skill doing the work, can only apply what is written down precisely: rules, steps in order, templates with slots, settings and numbers, checklists and real examples. Be exhaustive within this source. Invent nothing: write only the steps, fixes, names, numbers and reasons the speaker states. A process has the steps the speaker gives and no more; a failure mode whose fix the speaker never states gets no fix; a heading the source says nothing about stays empty. Don't summarize the speaker's stories. Fix obvious slips of the source (a mis-heard word in captions, a scanning or typing error) in your restatements.
 >
-> One item per idea, not per sentence: a point the speaker makes over several sentences, or comes back to later, is one item that carries all its details. Put each idea under ONE heading, the one that fits it best, and never write it again under another: a principle is not repeated as a process step, as a failure mode or as a checklist line. A failure mode is listed only when the speaker names a mistake; a process only when the speaker gives steps in an order. Before you finish, read your list once more and fold together any two items that teach the same thing.
+> One item per idea, not per sentence: a point the speaker makes over several sentences, or comes back to later, is one item that carries all its details. Put each idea under ONE heading, the one that fits it best, and never write it again under another: a principle is not repeated as a process step, as a failure mode or as a checklist line. A failure mode is listed only when the speaker names a mistake; a process only when the speaker gives steps in an order. Every item must be understandable alone: name its subject in the line, and never point at a neighbouring item with "that", "this question", "the signal" or "step 2". Before you finish, read your list once more and fold together any two items that teach the same thing.
 >
 > Use exactly these headings, in this order, each written as `## Heading: what goes here`:
 > {HEADINGS}
@@ -112,7 +112,7 @@ Reads: `transcripts/<id>.txt` and `knowledge-parts/<id>.md`. Saved to: `examples
 
 Reads: `transcripts/<id>.txt` and `knowledge-parts/<id>.md`. Saved to: `examples/<id>.md`.
 
-> This is one chapter of a book, <N> words long. Books teach each rule through long stories and studies; copied out in full they would make the knowledge base as long as the book. Your examples file must stay under <BUDGET> words (about 10% of the chapter). That is a limit, not a length to reach: a chapter with few examples gives a short file.
+> This is one chapter of a book, <N> words long. Books teach each rule through long stories and studies; copied out in full they would make the knowledge base as long as the book. Your examples file may be at most <BUDGET> words (about 10% of the chapter). Most chapters need far less; do not write toward that number. The length follows from the examples chosen below and from nothing else.
 >
 > Many rules in the rules file are stated without a story, and they get no example. For each rule the chapter teaches through a story, a study or a case, choose the one or two that teach it best (the most concrete, the one the author leans on, a surprising result). Write each as a short summary in your own plain words, two or three sentences: who did what, what happened, and the number if there is one. Then give one verbatim quote of at most 25 words from that passage, so the summary can be traced to the page. Do not use double quotation marks anywhere except around that verbatim quote; inside it, write the book's own quotation marks as single quotes, and where the text has an obvious scanning error, correct it and put `[sic-fixed]` inside the quote, at its end. If the author gives further examples of the same rule, do not write them up: name them in one "Also named" block for that rule.
 >
@@ -148,6 +148,7 @@ Reads: every `knowledge-parts/*.md` of the picked sources, plus `examples.md`. S
 > - Merge only items that say the same thing, keeping the most precise wording and ALL their sources. Drop no distinct item, and do not fold two different rules into one line because they share a subject. A merged item keeps every concrete detail (numbers, durations, names, conditions) of the items it replaces.
 > - A rule that appears under several headings, in one source or across sources, is kept once, under the heading that fits it best. Every failure mode a source names stays under Failure modes.
 > - {one source: "There is one source, so there is little to merge: fold together only items that repeat each other, and carry every other item over with its wording intact."}
+> - {a book: "Link an example to the rule its `Illustrates` line names and to any other rule its summary states outright; do not spread it over rules that are only on the same subject."}
 > - {a book: "The rules files are the chapters of one book, in order, and every item's source is its chapter id. A book returns to its main ideas in several chapters: merge those repeats into one item that keeps every chapter as a source."}
 > - Where sources disagree, keep both views in one item, each with its source. Never silently pick one.
 > - Keep templates with their slots, and keep each framework's steps in order.
@@ -220,7 +221,7 @@ Inputs: `knowledge.md`, `examples.md`, `knowledge-parts/`, the transcripts of th
 > 6. {a book: example summaries that say more than, or something different from, the passage they summarize: sample at least 30.}
 >
 > To find a phrase with its context: `python3 -I {S}/find_in_transcript.py <transcript or transcripts folder> "<phrase>" [words of context]`.
-> Report, in under 1,500 words: for each finding, the line number in knowledge.md, the transcript evidence and the exact fix (the full replacement line, a deletion, or a line to insert; a fix must not leave an example linked to no rule); then a verdict; then what you did not check. Edit nothing.
+> Report, in under 1,500 words: for each finding, the line number in knowledge.md, the transcript evidence and the exact fix (the full replacement line, a deletion, or a line to insert; a fix must not leave an example linked to no rule); then a verdict; then what you did not check. Give exact fixes before commentary; if they do not all fit, say which findings still need their lines. Do not propose changes to the `Illustrates` lines of examples. Edit nothing.
 
 ## 8. Review of an addition
 

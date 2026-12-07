@@ -19,7 +19,7 @@ counts = {"FOUND": 0, "CLOSE": 0, "MISSING": 0}
 def quotes():
     for line in text.splitlines():
         line = line.replace("“", '"').replace("”", '"')
-        m = re.search(r'—\s*"(.+)"\s*$', line)       # greedy: a quote may hold inner quotation marks
+        m = re.search(r'—\s*"(.+)"\s*[.;,]?\s*$', line)   # greedy: a quote may hold inner quotation marks; a stray end mark is tolerated
         if m:
             yield m.group(1)
         elif re.match(r"\s*- (Example|Quote|Hook/text|Before|After)", line) or "Before:" in line:
@@ -43,4 +43,12 @@ for raw in quotes():
     k = "CLOSE" if best >= 0.85 else "MISSING"
     counts[k] += 1
     print(f"  {k} ({best:.2f}): {m.group(1)}")
+# rule items with no checked quote (a rules file only): they must be templates, or be reformatted
+head, loose = None, []
+for line in text.splitlines():
+    if line.startswith("## "): head = line[3:]
+    elif line.startswith("- ") and head and not head.lower().startswith("worked examples") and "### E" not in text:
+        if not re.search(r'—\s*"(.+)"\s*[.;,]?\s*$', line.replace("“", '"').replace("”", '"')): loose.append(line)
+if loose:
+    print(f"  {len(loose)} rule item(s) with no checked quote:"); [print("    ", l[:150]) for l in loose]
 print(vid, counts)
