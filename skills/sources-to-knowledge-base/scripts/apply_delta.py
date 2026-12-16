@@ -29,6 +29,8 @@ What "valid" means:
   - a REFINE line keeps the old tag, every old source and every old example link, and adds the new
     source;
   - a NEW line cites only the new source, sits under a heading that exists, and carries a valid tag;
+  - a REFINE or NEW line carries [screen <source_id> T] for every [screen T] its P items end with, and
+    a REFINE line keeps the old line's screen marks;
   - every example ID exists in examples.md;
   - every example of the new source is linked at least once (or --allow-unlinked lists the rest
     under "## Unlinked examples").
@@ -39,6 +41,9 @@ Everything the delta does not name stays byte-for-byte the same.
       after review fixes, so the report says what the source adds as the base now stands.
 """
 import re, sys, shutil, pathlib, datetime, collections
+sys.dont_write_bytecode = True          # no __pycache__ in the skill folder
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from screen_record import ANY_MARK, kb_marks, mark_time, stamp
 
 ITEM = re.compile(r"^- (?:\[(?P<tag>[^\]]+)\] )?(?P<body>.*) \(src: (?P<src>[^)]*)\) \[ex: (?P<ex>[^\]]*)\]\s*$")
 EXID = re.compile(r"[\w-]+-E\d+")
@@ -182,7 +187,7 @@ def main():
             part_items[n] = line
     k_heads = {l[3:].strip(): i for i, l in enumerate(k) if l.startswith("## ")}
 
-    same, refine, new, section, used = collections.OrderedDict(), {}, [], None, collections.Counter()
+    same, refine, new, section, used, shown_same = collections.OrderedDict(), {}, [], None, collections.Counter(), []
     for n, line in enumerate(delta[1:], 2):
         s = line.strip()
         if not s:
@@ -202,6 +207,12 @@ def main():
                 err.append(f"delta line {n}: P{p} is not a rule item line of knowledge-parts/{vid}.md")
             used[p] += 1
         left, right = m.group("left").strip(), m.group("right").strip()
+        if section == "SAME":
+            shown_same += [(left, p) for p in ps if ANY_MARK.search(part_items.get(p, ""))]
+        else:
+            need = {(vid, mark_time(i)) for p in ps for i in ANY_MARK.findall(part_items.get(p, "")) if mark_time(i) is not None}
+            for sid, t in sorted(need - set(kb_marks(right))):
+                err.append(f"delta line {n}: lost the screen mark [screen {sid} {stamp(t)}] of its P item(s); it goes at the end of the statement, before (src: ...)")
         if section in ("SAME", "REFINE"):
             km = re.fullmatch(r"K(\d+)", left)
             ki = int(km.group(1)) if km else 0
@@ -236,6 +247,8 @@ def main():
             for e in ids(new_m["ex"]):
                 if e not in all_ex:
                     err.append(f"delta line {n}: example {e} is not in examples.md")
+            for sid, t in sorted(set(kb_marks(old["body"])) - set(kb_marks(new_m["body"]))):
+                err.append(f"delta line {n}: K{ki} lost its screen mark [screen {sid} {stamp(t)}]")
             if new_m["body"].strip() == old["body"].strip():
                 err.append(f"delta line {n}: K{ki} statement is unchanged: that is SAME, not REFINE")
             refine[ki] = {"ps": ps, "line": right, "old": k[ki - 1]}
@@ -306,6 +319,11 @@ def main():
 
     counts = write_report(base, vid)
     print(f"applied: {counts}. Report: {base / 'additions' / (vid + '.md')}")
+    if shown_same:
+        print(f"check by hand: {len(shown_same)} SAME pair(s) whose new rule rests on the screen. When the old rule lacks a detail the screen shows, "
+              "that detail is now in no rule: add it, with its mark, as a review fix")
+        for kn, p in shown_same:
+            print(f"  P{p}: {part_items[p][2:]}\n    {kn}: {k[int(kn[1:]) - 1][2:]}")
     folded = [i for i in new if len(i["ps"]) > 1]
     if folded:
         print(f"check by hand: {len(folded)} NEW line(s) fold {sum(len(i['ps']) for i in folded)} rule items of the part file "

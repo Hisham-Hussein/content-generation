@@ -21,6 +21,7 @@ else:
         if m: title = f"{m.group(1)}: examples"
     text = (f"# {title}\nThe examples of the sources in picked.tsv, verbatim (a book's are summaries with one verbatim quote each); examples/ has the per-source originals. "
             "IDs are <source>-E<n>; knowledge.md links rules to them.\n")
+FIELD = re.compile(r"- (Example|Quote|Hook/text|Before|After|Tag|Medium|Illustrates|Why it works or fails[^:]*|Result cited|Shown on screen):")
 have = set(re.findall(r"^## .*\(([\w-]+)\)\s*$", text, re.M))
 added = []
 for line in (d / "picked.tsv").read_text(encoding="utf-8").splitlines():
@@ -33,6 +34,8 @@ for line in (d / "picked.tsv").read_text(encoding="utf-8").splitlines():
     body = [l for l in src[1:] if l.strip() != "END"]
     body = [re.sub(r"^### E(\d+)\s*$", rf"### {vid}-E\1", l) for l in body]
     n = sum(1 for l in body if l.startswith(f"### {vid}-E"))
+    odd = sorted({l.split(":")[0][:60] for l in body if l.startswith("- ") and not FIELD.match(l)})
+    if odd: print(f"examples/{vid}.md has lines that are no field of brief 4. A wrong field name: correct it here and in examples.md (--rebuild only in a first build before the merge). A bullet inside a quoted example is fine: {'; '.join(odd)}")
     if n == 0 and any(l.startswith("#") for l in body):
         sys.exit(f"examples/{vid}.md has headings but no '### E<n>' blocks: fix its format")
     # a source may have no examples at all (a short chapter): it still gets its section
