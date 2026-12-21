@@ -54,6 +54,7 @@
 | `pages[].buyerStage` | `awareness`, `consideration`, `decision`, `implementation` |
 | `pages[].intent` | As keyword intent; the intent the page serves |
 | `pages[].scores` | Integers 1–10: `customerImpact` (against the run's objective), `contentFit`, `resources` (10 = cheapest to make). Never `searchPotential`: the CLI computes it from the page's volume and its primary keyword's difficulty, then priority with weights 0.4/0.3/0.2/0.1 |
+| `pages[].why` | One or two plain sentences grounded in the summary's numbers. A blog post's ends with one sentence on what the post adds that Google's top results don't have |
 | `pages[].keywords[]` | `{mergeKey, role}`, role `primary` or `supporting`; the page's full keyword set. A merge key covers its row in each of the page's markets where it exists |
 | drop entry | `{ "id": "rec…", "drop": true }` retires a stored planned page (merged into another, or obsolete): the save deletes it. Its keywords named on another page move there; the rest become gap |
 
