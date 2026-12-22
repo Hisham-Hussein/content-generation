@@ -100,6 +100,7 @@ Invoke `marketing-skills:content-strategy` and work from its "Content Pillars an
 - Markets come from the config's `markets`, otherwise from the context file; ask only if it doesn't settle them. Run every market they list; never narrow to one country on your own.
 - Write seeds per pillar **in each market's language**, spread across buyer stages (awareness, consideration, decision, implementation) with the stage's modifiers ("what is", "best", "vs", "pricing", "how to"). A seed only runs in markets whose language matches its `language`, so an English seed needs an English market.
 - Arabic seeds use the words buyers actually type, often colloquial and in the market's own dialect, which differs between Egypt, Saudi Arabia and the UAE (e.g. مشاهير), not formal Modern Standard terms; formal phrasings tend to return near-zero volume.
+- Seeds avoid symbols and emoji (letters, digits, spaces and & ' . - + are fine) and stay within 80 characters: Google Ads refuses many other symbols, and one refused seed can fail a whole market's request. `start` refuses such a seed and names it and the character; rewrite it (usually by dropping the symbol, which doesn't change what people search) and run `start` again.
 - Intent mode: `claude` (you tag intent, free) unless Hisham asks for DataForSEO's intent (`dataforseo`, a second paid step).
 
 Write the input file outside the product repo (e.g. the session scratchpad):
@@ -116,7 +117,7 @@ Write the input file outside the product repo (e.g. the session scratchpad):
 ### 3. Fetch (paid)
 
 1. `start --input <file>` → note the `runId`.
-2. `fetch --run <id>` → estimate. Show Hisham in a few lines: the pillars with their seeds, total estimated cost, number of calls, any `seedsWithoutMarket`. Ask for a yes.
+2. `fetch --run <id>` → estimate. Show Hisham in a few lines: the pillars with their seeds, the cost as "between $`estimate.minimum` and $`estimate.total`", the number of calls, any `seedsWithoutMarket`. Ask for a yes on the most (`estimate.total`).
 3. On yes: `fetch --run <id> --confirm`. Report ok / empty / failed counts and actual cost. If some calls failed, offer one retry (same command; finished calls are skipped).
 
 ### 4. Merge and summary
