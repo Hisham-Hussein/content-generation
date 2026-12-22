@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -115,4 +115,26 @@ test('assemble takes scores.json', async () => {
 
   assert.equal(result.code, 0, result.stderr);
   assert.deepEqual((await readJson(out)).keywords, [A, B]);
+});
+
+test('questions lists each question once, for keywords scored 2-3 only', async () => {
+  const dir = await tempDir();
+  await writeJson(dir, 'scores.json', [
+    { mergeKey: 'a', market: 'X/English', relevance: 3 }, { mergeKey: 'b', market: 'X/Arabic', relevance: 2 },
+    { mergeKey: 'fans', market: 'X/English', relevance: 1 },
+  ]);
+  await mkdir(join(dir, 'results'));
+  const page = (tag, ...titles) => ({ tasks: [{ data: { tag }, result: [{ items: [
+    { type: 'organic', title: 'not a question' },
+    { type: 'people_also_ask', items: titles.map(title => ({ type: 'people_also_ask_element', title })) },
+  ] }] }] });
+  await writeJson(join(dir, 'results'), '1.json', page('a|X/English', 'How to vet?', 'What is it?'));
+  await writeJson(join(dir, 'results'), '2.json', page('b|X/Arabic', 'How to vet?'));
+  await writeJson(join(dir, 'results'), '3.json', page('fans|X/English', 'Who is famous?'));
+  await writeJson(join(dir, 'results'), '4.json', { tasks: [{ data: { tag: 'a|X/English' }, result: null }] });
+
+  const result = run('questions', dir);
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(result.stdout, '2\tArabic,English\tHow to vet?\n1\tEnglish\tWhat is it?\n');
 });

@@ -15,8 +15,13 @@
 //     (normally the one scores.json). Writes the plan the CLI's save reads and prints
 //     {"keywords": n, "duplicates": [...]}; exits 1 when a keyword is scored twice.
 //
+//   questions <run dir>
+//     Prints one line per distinct "people also ask" question on the saved Google results of the
+//     keywords scored 2-3 in <run dir>/scores.json: how many results pages show it, the languages
+//     of their markets, and the question, tab-separated, most shown first.
+//
 // Any usage, read or JSON error exits 2, with the reason (and the file, for JSON) on stderr.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const [command, ...args] = process.argv.slice(2);
@@ -92,11 +97,38 @@ async function assemble(judgmentPath, outPath, scorePaths) {
   if (duplicates.length > 0) process.exitCode = 1;
 }
 
+async function questions(runDir) {
+  const { keywords } = await readScores('questions', [join(runDir, 'scores.json')]);
+  const wanted = new Set(keywords.filter(entry => entry.relevance >= 2).map(entry => `${entry.mergeKey}|${entry.market}`));
+  const found = new Map();
+  const dir = join(runDir, 'results');
+  for (const name of (await readdir(dir)).filter(file => file.endsWith('.json')).sort()) {
+    const body = await readJsonFile(join(dir, name));
+    for (const task of Array.isArray(body?.tasks) ? body.tasks : []) {
+      const tag = task?.data?.tag;
+      if (!wanted.has(tag)) continue;
+      for (const item of (task.result ?? []).flatMap(result => result?.items ?? [])) {
+        if (item?.type !== 'people_also_ask') continue;
+        for (const { title } of item.items ?? []) {
+          if (typeof title !== 'string' || title.trim() === '') continue;
+          const entry = found.get(title.trim()) ?? { tags: new Set(), languages: new Set() };
+          entry.tags.add(tag);
+          entry.languages.add(tag.slice(tag.lastIndexOf('/') + 1));
+          found.set(title.trim(), entry);
+        }
+      }
+    }
+  }
+  const rows = [...found].sort((a, b) => b[1].tags.size - a[1].tags.size || a[0].localeCompare(b[0]));
+  for (const [question, { tags, languages }] of rows) console.log(`${tags.size}\t${[...languages].sort().join(',')}\t${question}`);
+}
+
 try {
   if (command === 'split') await split(args[0], args[1], args[2]);
   else if (command === 'scores') await scores(args[0], args.slice(1));
   else if (command === 'assemble') await assemble(args[0], args[1], args.slice(2));
-  else throw new Error('usage: plan-tools.mjs split <summary.txt> <out dir> [size] | scores <scores.json> <scores-*.json...> | assemble <judgment.json> <plan.json> <scores.json...>');
+  else if (command === 'questions' && args.length === 1) await questions(args[0]);
+  else throw new Error('usage: plan-tools.mjs split <summary.txt> <out dir> [size] | scores <scores.json> <scores-*.json...> | assemble <judgment.json> <plan.json> <scores.json...> | questions <run dir>');
 } catch (error) {
   console.error(`plan-tools: ${error.message}`);
   process.exitCode = 2;
