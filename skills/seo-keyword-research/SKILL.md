@@ -103,7 +103,18 @@ Invoke `marketing-skills:content-strategy` and work from its "Content Pillars an
 - Seeds avoid symbols and emoji (letters, digits, spaces and & ' . - + are fine) and stay within 80 characters: Google Ads refuses many other symbols, and one refused seed can fail a whole market's request. `start` refuses such a seed and names it and the character (or the length); rewrite it (usually by dropping the symbol, which doesn't change what people search, or by shortening it) and run `start` again.
 - Intent mode: `claude` (you tag intent, free) unless Hisham asks for DataForSEO's intent (`dataforseo`, a second paid step).
 
-Write the input file outside the product repo (e.g. the session scratchpad):
+**Seed table, before the input file.** Put every seed in one table: a row per pillar and language, and these columns:
+
+| Pillar, language | Broad | Awareness | Consideration | Decision | Implementation |
+|---|---|---|---|---|---|
+| Food delivery permits, English (another product's row) | food truck permit; food truck permit dubai | how to get a food truck permit | none: one authority issues it, nothing to compare | food truck permit cost | food truck permit checklist |
+
+- A seed goes in the stage its own words show: what is / how to / guide (awareness), best / vs / alternatives (consideration), price / reviews / trial (decision), template / example / calculator / steps for using it (implementation), or the same in the market's dialect.
+- A bare topic (`food truck permit`) shows no stage: it goes in Broad, which never counts as a filled stage.
+- Every stage cell holds a seed, or `none:` and the reason buyers don't search that stage for that pillar. "Enough seeds already" and cost are not reasons.
+- Size, because every seed is paid for in each of its markets: one seed per stage cell, two in an Arabic cell when Egypt and the Gulf word it differently; one to three in Broad, the pillar's main word first, then its country or platform versions (`food truck permit dubai`).
+
+Write the input file from the table (the same seeds, no more and no fewer), outside the product repo (e.g. the session scratchpad):
 
 ```json
 {
@@ -117,7 +128,7 @@ Write the input file outside the product repo (e.g. the session scratchpad):
 ### 3. Fetch (paid)
 
 1. `start --input <file>` → note the `runId`.
-2. `fetch --run <id>` → estimate. Show Hisham in a few lines: the pillars with their seeds, the cost as "between $`estimate.minimum` and $`estimate.total`", the number of calls, any `seedsWithoutMarket`. Ask for a yes on the most (`estimate.total`).
+2. `fetch --run <id>` → estimate. Show Hisham the seed table from step 2 in full, `none:` cells included, then in a few lines the cost as "between $`estimate.minimum` and $`estimate.total`", the number of calls, any `seedsWithoutMarket`. Ask for a yes on the most (`estimate.total`).
 3. On yes: `fetch --run <id> --confirm`. Report ok / empty / failed counts and actual cost. If some calls failed, offer one retry (same command; finished calls are skipped).
 
 ### 4. Merge and summary
